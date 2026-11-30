@@ -10,7 +10,7 @@ account that only sees and changes the project(s) they are on, and those project
   ones they are crew on. With it they see every project, client and the whole inventory. We needed a client
   account (an outside client) that can see only its own project, see the gear and prices on it, and add and remove
   gear.
-- **Base version:** upstream release tag `v1.205.6` (commit `2e76a3da`).
+- **Base version:** upstream release tag `v1.207.0` (merged from `v1.205.6`, commit `2e76a3da`, with no conflicts). The upgrade audit found nothing new that needs a scope hook: `api/file/local.php` serves signed links only, issued through the guarded `api/file/index.php`.
 - **Remotes:** `origin` = `jopdop30/adam-rms` (this fork), `upstream` = `adam-rms/adam-rms`.
 - **Branches:**
   - `main` tracks `upstream/main` unchanged. Never commit our work to it.

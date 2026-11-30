@@ -30,7 +30,7 @@ RUN --mount=type=bind,source=composer.json,target=composer.json \
 # - https://github.com/docker-library/docs/tree/master/php#php-core-extensions
 # - https://github.com/docker-library/docs/tree/master/php#how-to-install-more-php-extensions
 
-FROM php:8.3.37-apache AS final
+FROM php:8.3-apache AS final
 
 LABEL org.opencontainers.image.source=https://github.com/adam-rms/adam-rms
 LABEL org.opencontainers.image.documentation=https://adam-rms.com/self-hosting
@@ -69,6 +69,13 @@ COPY ./db /var/www/html/db
 COPY ./phinx.php /var/www/html
 COPY ./migrate.sh /var/www/html
 RUN chmod +x /var/www/html/migrate.sh
+
+# Command line tools, such as bin/file-storage.php
+COPY ./bin /var/www/html/bin
+
+# Where the Local file storage driver keeps uploaded files by default. Mount a volume here so they outlive the container.
+RUN mkdir -p /var/www/html/storage && chown www-data:www-data /var/www/html/storage
+VOLUME /var/www/html/storage
 
 # Switch to the base image non-privileged user that the app will run under.
 USER www-data
