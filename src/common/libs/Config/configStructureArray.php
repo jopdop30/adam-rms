@@ -369,6 +369,28 @@ $configStructureArray = [
     "default" => false,
     "envFallback" => "CONFIG_AUTH_JWTKey",
   ],
+  "MIGRATE_SIGNING_KEY" => [
+    "form" => [
+      "type" => "secret",
+      "default" => function () {
+        return null;
+      },
+      "name" => "Migration key",
+      "group" => "Security & Login",
+      "description" => "Only needed if businesses on this installation are moving to the new version of AdamRMS. A long random password, at least 32 characters, which must also be given to the new version. It lets a user confirm to the new version that they are allowed to migrate a business. Leave blank to keep this turned off.",
+      "required" => false,
+      "maxlength" => 128,
+      "minlength" => 0,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        if ($value === null or $value === "" or strlen($value) >= 32) return ["valid" => true, "value" => $value, "error" => ''];
+        else return ["valid" => false, "value" => null, "error" => "The migration key must be at least 32 characters"];
+      }
+    ],
+    "specialRequest" => true,
+    "default" => false,
+    "envFallback" => "CONFIG_MIGRATE_SIGNING_KEY",
+  ],
   "AUTH_NEXTHASH" => [
     "form" => [
       "type" => "select",
@@ -661,7 +683,7 @@ $configStructureArray = [
       },
       "name" => "File storage enabled",
       "group" => "File Storage",
-      "description" => "Whether AWS S3 file storage is enabled or disabled. If disabled, AdamRMS will not allow users to upload files.",
+      "description" => "Whether file storage is enabled or disabled. If disabled, AdamRMS will not allow users to upload files.",
       "required" => false,
       "maxlength" => 8,
       "minlength" => 7,
@@ -672,7 +694,53 @@ $configStructureArray = [
     ],
     "specialRequest" => false,
     "default" => "Disabled",
-    "envFallback" => false,
+    "envFallback" => "CONFIG_FILES_ENABLED",
+  ],
+  "FILES_STORAGE_DRIVER" => [
+    "form" => [
+      "type" => "select",
+      "default" => function () {
+        return "S3";
+      },
+      "name" => "File storage driver",
+      "group" => "File Storage",
+      "description" => "Where uploaded files are kept: in an S3-compatible bucket (AWS S3, Backblaze B2, Cloudflare R2, MinIO etc.), or in a folder on this server (Local), which needs no other service. Changing this only affects new uploads - existing files stay where they are, and can be moved with bin/file-storage.php.",
+      "required" => false,
+      "maxlength" => 5,
+      "minlength" => 2,
+      "options" => ["S3", "Local"],
+      "verifyMatch" => function ($value, $options) {
+        return ["valid" => in_array($value, $options), "value" => $value, "error" => in_array($value, $options) ? '' : "Invalid option selected"];
+      }
+    ],
+    "specialRequest" => false,
+    "default" => "S3",
+    "envFallback" => "CONFIG_FILES_STORAGE_DRIVER",
+  ],
+  "FILES_LOCAL_PATH" => [
+    "form" => [
+      "type" => "text",
+      "default" => function () {
+        return dirname(__DIR__, 4) . "/storage";
+      },
+      "name" => "Local file storage folder",
+      "group" => "File Storage",
+      "description" => "For the Local storage driver: the absolute path of the folder on this server to keep uploaded files in. It must be writable by the web server, should be outside the web root, and should be backed up. In Docker, mount a volume here.",
+      "required" => false,
+      "maxlength" => 1024,
+      "minlength" => 0,
+      "options" => [],
+      "verifyMatch" => function ($value, $options) {
+        $value = rtrim(trim($value), "/\\");
+        if (!preg_match('#^(/|[A-Za-z]:[\\\\/])#', $value)) return ["valid" => false, "value" => null, "error" => "The folder must be an absolute path"];
+        if (!is_dir($value) and !@mkdir($value, 0775, true)) return ["valid" => false, "value" => null, "error" => "The folder doesn't exist and couldn't be created"];
+        if (!is_writable($value)) return ["valid" => false, "value" => null, "error" => "The web server can't write to the folder"];
+        return ["valid" => true, "value" => $value, "error" => ''];
+      }
+    ],
+    "specialRequest" => true,
+    "default" => dirname(__DIR__, 4) . "/storage",
+    "envFallback" => "CONFIG_FILES_LOCAL_PATH",
   ],
   "AWS_S3_KEY" => [
     "form" => [
