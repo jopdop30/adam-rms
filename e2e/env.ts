@@ -3,7 +3,7 @@
  * Defaults match .devcontainer/docker-compose.yml and the CI MySQL service; override
  * any of them by setting the variable before running the tests.
  */
-/** Must match production (PHP 8.3) — Twig 3.7 produces invalid PHP on 8.4. */
+/** Must match production (PHP 8.3). PHP 8.4 is untested: Twig 3.7 produced invalid PHP on it, before the upgrade to 3.31. */
 export const PHP_BINARY = process.env.PHP_BINARY ?? "php";
 
 export const PORT = process.env.E2E_PORT ?? "8080";
@@ -17,8 +17,13 @@ export const APP_ENV: Record<string, string> = {
   DB_PORT: process.env.DB_PORT ?? "3306",
   DEV_MODE: "true",
   CONFIG_ROOTURL: BASE_URL,
-  CONFIG_MIGRATE_SIGNING_KEY: "e2e-migration-key-used-nowhere-else-0123456789",
 };
+
+/**
+ * The web server's environment. It is not given CONFIG_ROOTURL: an environment variable wins over the database,
+ * and tests change the Root URL by writing to the config table. setup/seed.php stores it in the database instead.
+ */
+export const { CONFIG_ROOTURL: _seededRootUrl, ...SERVER_ENV } = APP_ENV;
 
 /** Seeded by db/seeds/DefaultUserSeeder.php */
 export const TEST_USER = { email: "test@example.com", password: "password!" };

@@ -1,4 +1,5 @@
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
+import { BASE_URL } from "./env";
 import type { Tenant } from "./tenants";
 
 /**
@@ -28,17 +29,16 @@ export const businessPages: PageCase[] = [
   { url: () => "/cms/list.php" },
   { url: (t) => `/cms/log.php?p=${t.cmsPageId}` },
   { url: (t) => `/cms/stats.php?p=${t.cmsPageId}` },
-  { url: () => "/instances/billing.php" },
   { url: () => "/instances/calendar.php" },
   { url: () => "/instances/calendarSettings.php" },
   { url: () => "/instances/configuration/asset-status.php" },
   { url: () => "/instances/configuration/barcodes.php" },
   { url: () => "/instances/configuration/invoices.php" },
   { url: () => "/instances/configuration/logo.php" },
+  { url: () => "/instances/configuration/pricing.php" },
   { url: () => "/instances/customCategories.php" },
   { url: () => "/instances/groups.php" },
   { url: () => "/instances/importAssets.php" },
-  { url: () => "/instances/migrate.php?state=e2e-pages-render-state&redirect_uri=http%3A%2F%2F127.0.0.1%3A9%2F" },
   { url: () => "/instances/join.php" },
   { url: () => "/instances/navigation.php" },
   { url: () => "/instances/new.php" },
@@ -100,10 +100,17 @@ export async function problemsOpening(page: Page, url: string) {
   const problems: string[] = [];
   const onError = (error: Error) => problems.push(`JavaScript error: ${error.message}`);
   page.on("pageerror", onError);
+  // Every library and font is served by AdamRMS itself. Only the training module's YouTube player is fetched from elsewhere
+  const onRequest = (request: Request) => {
+    const { protocol, hostname, href } = new URL(request.url());
+    if (protocol.startsWith("http") && !href.startsWith(BASE_URL) && hostname !== "www.youtube.com") problems.push(`requests another site: ${href}`);
+  };
+  page.on("request", onRequest);
   const response = await page.goto(url, { waitUntil: "load" });
   // Let scripts that run on document ready or after a first AJAX call finish
   await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
   page.off("pageerror", onError);
+  page.off("request", onRequest);
 
   const status = response?.status() ?? 0;
   if (status >= 500) problems.push(`HTTP ${status}`);

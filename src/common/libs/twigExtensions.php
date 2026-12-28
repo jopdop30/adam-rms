@@ -72,7 +72,7 @@ $TWIG->addFilter(new \Twig\TwigFilter('cableColourParse', function ($raw,$length
                 $closest = $key;
             }
         }
-        if ($closest != null) return $data[$closest][($text ? "text":"background")];
+        if ($closest !== null) return $data[$closest][($text ? "text":"background")];
         else return ($text ? "white":"black");
     }
 }));
@@ -213,6 +213,10 @@ $TWIG->addFilter(new \Twig\TwigFilter('moneyPositive', function ($variable) {
     //TO BE USED WITH CAUTION - ONLY NORMALLY FOR CHECKING GREATER THAN 0
     if (!is_object($variable)) return ($variable > 0);
     return $variable->isPositive(); //False when 0
+}));
+$TWIG->addFunction(new \Twig\TwigFunction('csrfToken', function () {
+    global $AUTH;
+    return $AUTH->csrfToken();
 }));
 $TWIG->addFunction(new \Twig\TwigFunction('moneySymbol', function ($currency = false) {
     global $AUTH;

@@ -10,7 +10,8 @@ account that only sees and changes the project(s) they are on, and those project
   ones they are crew on. With it they see every project, client and the whole inventory. We needed a client
   account (an outside client) that can see only its own project, see the gear and prices on it, and add and remove
   gear.
-- **Base version:** upstream release tag `v1.207.0` (merged from `v1.205.6`, commit `2e76a3da`, with no conflicts). The upgrade audit found nothing new that needs a scope hook: `api/file/local.php` serves signed links only, issued through the guarded `api/file/index.php`.
+- **Base version:** upstream `v1.209.0` (`3d67818b`), upgraded from `v1.207.0`. Keep the request guard alongside upstream CSRF checks and analytics pruning in `api/apiHeadSecure.php`. In `user.php`, restrict the parent name in the LEFT JOIN, not the WHERE clause: a crew member can see a child without seeing its parent. The existing nested `payments_id` check covers `updatePayment.php`. Both cases have scope tests.
+- **Upgrade notes:** back up database and uploads before starting the new container. Upstream migrations include irreversible removal of hosted billing fields. Check environment overrides and API clients: cookie sessions need the logged-in page's `X-CSRF-Token` on API calls. Do not disable this check. Restore the database as well as the prior image if a rollback is needed.
 - **Remotes:** `origin` = `jopdop30/adam-rms` (this fork), `upstream` = `adam-rms/adam-rms`.
 - **Branches:**
   - `main` tracks `upstream/main` unchanged. Never commit our work to it.

@@ -106,20 +106,22 @@ class bID
 
 
         // Get the users server permissions
-        $DBLIB->orderBy("positions_rank", "ASC");
-        $DBLIB->orderBy("positions_displayName", "ASC");
-        $DBLIB->join("positions", "userPositions.positions_id=positions.positions_id", "LEFT");
-        $DBLIB->where("users_userid", $this->data['users_userid']);
-        $positions = $DBLIB->get("userPositions");
+        $positions = [];
+        if ($this->login) { // Nobody is logged in, so there are no positions to look up
+            $DBLIB->orderBy("positions_rank", "ASC");
+            $DBLIB->orderBy("positions_displayName", "ASC");
+            $DBLIB->join("positions", "userPositions.positions_id=positions.positions_id", "LEFT");
+            $DBLIB->where("users_userid", $this->data['users_userid']);
+            $positions = $DBLIB->get("userPositions");
+        }
         $this->data['positions'] = [];
         $permissionCodes = [];
+        $positionsGroupsActions = $this->positionsGroupsActions($positions);
         foreach ($positions as $position) {
             $this->data['positions'][] = $position;
-            $position['groups'] = explode(",", $position['positions_positionsGroups']);
+            $position['groups'] = explode(",", (string) $position['positions_positionsGroups']);
             foreach ($position['groups'] as $positiongroup) {
-                $DBLIB->where("positionsGroups_id", $positiongroup);
-                $positiongroup = $DBLIB->getone("positionsGroups", ["positionsGroups_actions"]);
-                $permissionCodes = array_merge($permissionCodes, explode(",", $positiongroup['positionsGroups_actions']), explode(",", $position['userPositions_extraPermissions']));
+                $permissionCodes = array_merge($permissionCodes, explode(",", (string) ($positionsGroupsActions[intval($positiongroup)] ?? "")), explode(",", (string) $position['userPositions_extraPermissions']));
             }
         }
 
@@ -132,14 +134,17 @@ class bID
         $this->serverPermissions = array_unique($this->serverPermissions);
 
         // Get the users instance permissions
-        $DBLIB->orderBy("instances.instances_id", "ASC");
-        $DBLIB->join("instancePositions", "userInstances.instancePositions_id=instancePositions.instancePositions_id", "LEFT");
-        $DBLIB->join("instances", "instancePositions.instances_id=instances.instances_id", "LEFT");
-        $DBLIB->where("users_userid", $this->data['users_userid']);
-        $DBLIB->where("userInstances_deleted", 0);
-        $DBLIB->where("(userInstances.userInstances_archived IS NULL OR userInstances.userInstances_archived >= '" . date('Y-m-d H:i:s') . "')");
-        $DBLIB->where("instances.instances_deleted", 0);
-        $instances = $DBLIB->get("userInstances", null, ["instancePositions.*", "instances.*", "userInstances.*"]);
+        $instances = [];
+        if ($this->login) { // Nobody is logged in, so there are no businesses to look up
+            $DBLIB->orderBy("instances.instances_id", "ASC");
+            $DBLIB->join("instancePositions", "userInstances.instancePositions_id=instancePositions.instancePositions_id", "LEFT");
+            $DBLIB->join("instances", "instancePositions.instances_id=instances.instances_id", "LEFT");
+            $DBLIB->where("users_userid", $this->data['users_userid']);
+            $DBLIB->where("userInstances_deleted", 0);
+            $DBLIB->where("(userInstances.userInstances_archived IS NULL OR userInstances.userInstances_archived >= '" . date('Y-m-d H:i:s') . "')");
+            $DBLIB->where("instances.instances_deleted", 0);
+            $instances = $DBLIB->get("userInstances", null, ["instancePositions.*", "instances.*", "userInstances.*"]);
+        }
         $this->data['instances'] = [];
         $this->data['instance_ids'] = [];
         foreach ($instances as $instance) {
@@ -201,6 +206,24 @@ class bID
 
     
 
+    // The actions of every position group the given positions are in, keyed by group id, in one query rather than one per group
+    private function positionsGroupsActions($positions) {
+        global $DBLIB;
+        $groupIds = [];
+        foreach ($positions as $position) {
+            foreach (explode(",", (string) $position['positions_positionsGroups']) as $positiongroup) {
+                $groupIds[intval($positiongroup)] = true;
+            }
+        }
+        if (count($groupIds) < 1) return [];
+        $DBLIB->where("positionsGroups_id", array_keys($groupIds), "IN");
+        $actions = [];
+        foreach ($DBLIB->get("positionsGroups", null, ["positionsGroups_id", "positionsGroups_actions"]) as $group) {
+            $actions[$group['positionsGroups_id']] = (string) $group['positionsGroups_actions'];
+        }
+        return $actions;
+    }
+
     public function serverPermissionCheck($permissionKey) {
         if (!$this->login) return false; //Not logged in
         if (in_array($permissionKey, $this->serverPermissions)) return true;
@@ -215,12 +238,11 @@ class bID
         $DBLIB->join("positions", "userPositions.positions_id=positions.positions_id", "LEFT");
         $DBLIB->where("users_userid", $userid);
         $positions = $DBLIB->get("userPositions", null, ["positions.positions_positionsGroups", "userPositions.userPositions_extraPermissions"]);
+        $positionsGroupsActions = $this->positionsGroupsActions($positions);
         foreach ($positions as $position) {
             $permissionCodes = explode(",", (string) $position['userPositions_extraPermissions']);
             foreach (explode(",", (string) $position['positions_positionsGroups']) as $positiongroup) {
-                $DBLIB->where("positionsGroups_id", $positiongroup);
-                $positiongroup = $DBLIB->getone("positionsGroups", ["positionsGroups_actions"]);
-                if ($positiongroup) $permissionCodes = array_merge($permissionCodes, explode(",", (string) $positiongroup['positionsGroups_actions']));
+                if (isset($positionsGroupsActions[intval($positiongroup)])) $permissionCodes = array_merge($permissionCodes, explode(",", $positionsGroupsActions[intval($positiongroup)]));
             }
             foreach ($permissionCodes as $permission) {
                 if (in_array($permission, array_keys($serverActions)) and !in_array($permission, $this->serverPermissions)) return false;
@@ -251,6 +273,23 @@ class bID
             }
         }
         return false;
+    }
+    /**
+     * Whether this request is authenticated by the session cookie. A browser adds the cookie to a request whichever site started it, so
+     * another site could have made this one. The app sends its JWT itself, which another site can't do, as it doesn't know it.
+     */
+    public function usesSessionCookie() {
+        return $this->login and $this->token['authTokens_type'] === "web-session";
+    }
+    // A secret that only this site's own pages are given, so a request that carries it came from one of them
+    public function csrfToken() {
+        if (!isset($_SESSION['csrfToken'])) $_SESSION['csrfToken'] = bin2hex(random_bytes(32));
+        return $_SESSION['csrfToken'];
+    }
+    // Scripts send the token as a header (see assets/template.twig), and plain HTML forms as a field
+    public function csrfTokenSent() {
+        $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? $_POST['csrf_token'] ?? null;
+        return is_string($sent) and isset($_SESSION['csrfToken']) and hash_equals($_SESSION['csrfToken'], $sent);
     }
     private function generateTokenKey()
     {

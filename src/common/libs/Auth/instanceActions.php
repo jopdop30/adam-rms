@@ -433,17 +433,6 @@ $instanceActions = [
     'LEGACY-ID' => 81,
     'LEGACY-Sort Rank' => 77,
   ],
-  'BUSINESS:MIGRATE' => [
-    'Category' => 'Business',
-    'Table' => 'Business',
-    'Type' => 'Migrate',
-    'Detail' => null,
-    'Combined Text Description' => 'Business: Migrate',
-    'Dependencies' => null,
-    'Comment' => null,
-    'Supported Token Types' => ["web-session"],
-    'Caution' => 'Allows user to copy all of the business\'s data to the new version of AdamRMS'
-  ],
   'BUSINESS:BUSINESS_STATS:VIEW' => [
     'Category' => 'Business',
     'Table' => 'Business Stats',
@@ -1353,6 +1342,17 @@ $instanceActions = [
     'LEGACY-Description' => 'Delete a Project Payment',
     'LEGACY-ID' => 35,
     'LEGACY-Sort Rank' => 39,
+  ],
+  'PROJECTS:PROJECT_PAYMENTS:EDIT' => [
+    'Category' => 'Projects',
+    'Table' => 'Project Payments',
+    'Type' => 'Edit',
+    'Detail' => null,
+    'Combined Text Description' => 'Projects - Project Payments: Edit ',
+    'Dependencies' => ['PROJECTS:PROJECT_PAYMENTS:VIEW'],
+    'Comment' => null,
+    'Supported Token Types' => ["web-session"],
+    'Caution' => null,
   ],
   'PROJECTS:PROJECT_PAYMENTS:VIEW' => [
     'Category' => 'Projects',

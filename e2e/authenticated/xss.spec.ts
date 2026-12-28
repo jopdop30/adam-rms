@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { cacheCdn } from "../cdn";
+import { blockOtherSites } from "../offline";
 import { TEST_USER } from "../env";
 import { login } from "../fixtures";
 import { businessPages, placeholders, serverPages } from "../pages";
@@ -39,6 +39,7 @@ const FIELDS: Field[] = [
   f("projectsNotes", "projectsNotes_id", "projectsNotes_title", (a) => a.noteId),
   f("payments", "payments_id", "payments_reference", (a) => a.paymentId),
   f("payments", "payments_id", "payments_supplier", (a) => a.paymentId),
+  f("payments", "payments_id", "payments_comment", (a) => a.paymentId),
   f("crewAssignments", "crewAssignments_id", "crewAssignments_role", (a) => a.crewAssignmentId),
   f("projectsVacantRoles", "projectsVacantRoles_id", "projectsVacantRoles_name", (a) => a.vacantRoleId),
   f("maintenanceJobs", "maintenanceJobs_id", "maintenanceJobs_title", (a) => a.maintenanceJobId),
@@ -89,7 +90,7 @@ test.describe("record names and notes containing script", () => {
   });
 
   test.beforeEach(async ({ page }) => {
-    await cacheCdn(page.context());
+    await blockOtherSites(page.context());
     await page.addInitScript(() => {
       const w = window as unknown as { __xssRan: number[]; __xss: (n: number) => void };
       w.__xssRan = [];
@@ -118,7 +119,7 @@ test.describe("record names and notes containing script", () => {
  */
 test.describe("server audit log action data", () => {
   test.beforeEach(async ({ page }) => {
-    await cacheCdn(page.context());
+    await blockOtherSites(page.context());
     await page.addInitScript(() => {
       const w = window as unknown as { __xssRan: number[]; __xss: (n: number) => void };
       w.__xssRan = [];
@@ -172,7 +173,7 @@ test.describe("server audit log action data", () => {
  */
 test.describe("training steps created through the API", () => {
   test.beforeEach(async ({ page }) => {
-    await cacheCdn(page.context());
+    await blockOtherSites(page.context());
     await page.addInitScript(() => {
       const w = window as unknown as { __xssRan: number[]; __xss: (n: number) => void };
       w.__xssRan = [];
