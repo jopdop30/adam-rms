@@ -151,9 +151,16 @@ test.describe("listing projects", () => {
   });
 
   test("an asset's bookings on other projects don't give their names", async ({ asRestricted, asA, tenants: { a } }) => {
+    // Twig escapes the calendar labels for JavaScript in v1.209. Decode the text, never execute it.
+    const calendar = async (session: Session) => {
+      const { body } = await session.page(`/asset.php?id=${a.assetTypeId}`);
+      return body.replace(/\\(?:x[\da-f]{2}|u[\da-f]{4})/gi, code => String.fromCharCode(parseInt(code.slice(2), 16)));
+    };
     const name = `${a.marker} project',`; // the end of the calendar entry's title
-    expect(mentions(await asRestricted.page(`/asset.php?id=${a.assetTypeId}`), name)).toBe(false);
-    expect(mentions(await asA.page(`/asset.php?id=${a.assetTypeId}`), name), "control").toBe(true);
+    const restricted = await calendar(asRestricted);
+    expect(restricted).not.toContain(name);
+    expect(restricted).toContain("another project',");
+    expect(await calendar(asA), "control").toContain(name);
   });
 
   test("the payments ledger and crew vacancies leave out other projects", async ({ asRestricted, asA, tenants: { a } }) => {
