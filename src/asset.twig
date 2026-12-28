@@ -1,16 +1,7 @@
 {% extends "assets/template.twig" %}
 {% block htmlIncludes %}
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/8.19.1/sweetalert2.min.js" integrity="sha512-wKdazFGbrow0TxFpymoSlXoqpHt9SOXw94CYLZV+BTCbk6RH67FuaVTjMo2/rs0doYWEy8mdGbk0/mSSUOJG7A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <link rel="stylesheet"  href="{{ CONFIG.ROOTURL }}/static-assets/libs/sweetalert2/sweetAlert2-bootstrap-4.min.css" />
-
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/5.11.5/main.min.css" integrity="sha512-1P/SRFqI1do4eNtBsGIAqIZIlnmOQkaY7ESI2vkl+q+hl9HSXmdPqotN0McmeZVyR4AWV+NvkP6pKOiVdY/V5A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/5.11.5/main.min.js" integrity="sha512-VyGX7HXwa9yMgIfDPYcj7+XFjtSEzqY7LTf2Tvn2FAf4O6MkD5UzNkrlkMHyLQMbdYfor8SNYKyyeBhTazNgPw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.8.1/slick.min.css" integrity="sha512-yHknP1/AwR+yx26cB1y0cjvQUMvEa2PFzt1c9LlS4pRQ5NOTZFWbhBig+X9G9eYW/8m0/4OXNx8pxJ6z57x0dw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.8.1/slick-theme.min.css" integrity="sha512-17EgCFERpgZKcm0j0fEq1YCJuyAWdz9KUtv1EjVuaOz8pDnh/0nZxmU6BBXwaaxqoi9PQXnRWqlcDB027hgv9A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-migrate/1.2.1/jquery-migrate.min.js" integrity="sha512-fDGBclS3HUysEBIKooKWFDEWWORoA20n60OwY7OSYgxGEew9s7NgDaPkj7gqQcVXnASPvZAiFW8DiytstdlGtQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.8.1/slick.min.js" integrity="sha512-XtmMtDEcNz2j7ekrtHvOVR4iwwaD6o/FUJe6+Zq+HgcCsk3kj4uSQQR8weQ2QVj1o0Pk6PwYLohm206ZzNfubg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/npm/fullcalendar/5.11.5/main.min.css" />
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/npm/fullcalendar/5.11.5/main.min.js"></script>
 {% endblock %}
 {% block content %}
     <div class="row">
@@ -52,9 +43,11 @@
                             <li class="list-group-item">
                                 <b>Day Rate</b> <span class="float-right text-primary">{{ (assets[0]['assets_dayRate'] ?: asset.assetTypes_dayRate)|money(ASSET_INSTANCE['instances_config_currency']) }}</span>
                             </li>
+                            {% if not ASSET_INSTANCE.instances_hideWeekRates %}
                             <li class="list-group-item">
                                 <b>Week Rate</b> <span class="float-right text-primary">{{ (assets[0]['assets_weekRate'] ?: asset.assetTypes_weekRate)|money(ASSET_INSTANCE['instances_config_currency']) }}</span>
                             </li>
+                            {% endif %}
                             {% if assets[0]['storage_location'] %}
                             <li class="list-group-item">
                                 <b>Storage Location</b>
@@ -81,7 +74,7 @@
                     <div class="text-center {{ asset.thumbnail|length > 1 ? 'slick' : '' }}">
                         {% for thumb in asset.thumbnail %}
                             <div>
-                                <img class="img-fluid" style="max-height: 340px;"
+                                <img class="img-fluid" style="width: 100%; max-height: 340px; object-fit: contain;"
                                      src="{{ thumb.s3files_id|s3URL("large") }}"
                                      alt="{{asset.assetTypes_name}}"
                                      loading="lazy">
@@ -112,9 +105,11 @@
                         <li class="list-group-item">
                             <b>Day Rate</b> <span class="float-right text-primary">{{ asset.assetTypes_dayRate|money(ASSET_INSTANCE['instances_config_currency']) }}</span>
                         </li>
+                        {% if not ASSET_INSTANCE.instances_hideWeekRates %}
                         <li class="list-group-item">
                             <b>Week Rate</b> <span class="float-right text-primary">{{ asset.assetTypes_weekRate|money(ASSET_INSTANCE['instances_config_currency']) }}</span>
                         </li>
+                        {% endif %}
                     </ul>
                     {% if asset.oneasset %}
                         <a href="?id={{asset.assetTypes_id}}" class="btn btn-info btn-block"><b>View All</b></a>
@@ -230,7 +225,7 @@
                                             {% for thisasset in assets %}
                                             {% for assignment in thisasset.assignments %}
                                             {
-                                                title          : '{{ thisasset.assets_tag|aTag }}{% if USERDATA['instance']['calendarSettings'].showProjectStatus %} [{{ assignment.projectsStatuses_name|escape("js") }}]{% endif %} {{ assignment.projects_name }}',
+                                                title          : '{{ thisasset.assets_tag|aTag|escape("js") }}{% if USERDATA['instance']['calendarSettings'].showProjectStatus %} [{{ assignment.projectsStatuses_name|escape("js") }}]{% endif %} {{ assignment.projects_name|escape("js") }}',
                                                 start          : '{{ assignment.projects_dates_deliver_start|date("Y-m-d\\TH:i:s") }}',
                                                 end            : '{{ assignment.projects_dates_deliver_end|date("Y-m-d\\TH:i:s") }}',
                                                 url            : '{{CONFIG.ROOTURL}}/project/?id={{ assignment.projects_id }}',
@@ -381,7 +376,7 @@
                                                             </div>
                                                             <input type="number" step="0.001" min="0" name="assets_dayRate" value="{{ assets[0].assets_dayRate|moneyDecimal }}" class="form-control"  />
                                                         </div>
-                                                        <div class="input-group">
+                                                        <div class="input-group{{ ASSET_INSTANCE.instances_hideWeekRates ? ' d-none' }}">
                                                             <div class="input-group-prepend">
                                                             <span class="input-group-text">
                                                               Weekly Rate - {{ moneySymbol() }}
@@ -906,7 +901,7 @@
                                     <th>Notes</th>
                                     <th>Value</th>
                                     <th>Cost/day</th>
-                                    <th>Cost/week</th>
+                                    {% if not ASSET_INSTANCE.instances_hideWeekRates %}<th>Cost/week</th>{% endif %}
                                     <th title="File attachments"><i class="fas fa-paperclip"></i></th>
                                     <th style="width:1%"><i class="fas fa-flag"></i></th>
                                     <th style="width:1%"><i class="fas fa-ban"></i></th>
@@ -925,9 +920,11 @@
                                         <td>
                                             {{ (thisasset.assets_dayRate ?: asset.assetTypes_dayRate)|money(ASSET_INSTANCE['instances_config_currency']) }}
                                         </td>
+                                        {% if not ASSET_INSTANCE.instances_hideWeekRates %}
                                         <td>
                                             {{ (thisasset.assets_weekRate ?: asset.assetTypes_weekRate)|money(ASSET_INSTANCE['instances_config_currency']) }}
                                         </td>
+                                        {% endif %}
                                         <td>{{ thisasset.files|length > 0 ?: "" }}</td>
 
                                         <td>
@@ -989,7 +986,7 @@
                                             {% for thisasset in assets %}
                                                 {% for assignment in thisasset.assignments %}
                                                 {
-                                                    title          : '{% if USERDATA['instance']['calendarSettings'].showProjectStatus %}[{{ assignment.projectsStatuses_name }}] {% endif %}{{ assignment.projects_name }}',
+                                                    title          : '{% if USERDATA['instance']['calendarSettings'].showProjectStatus %}[{{ assignment.projectsStatuses_name|escape("js") }}] {% endif %}{{ assignment.projects_name|escape("js") }}',
                                                     start          : '{{ assignment.projects_dates_deliver_start|date("Y-m-d\\TH:i:s") }}',
                                                     end            : '{{ assignment.projects_dates_deliver_end|date("Y-m-d\\TH:i:s") }}',
                                                     url            : '{{CONFIG.ROOTURL}}/project/?id={{ assignment.projects_id }}',
@@ -1082,7 +1079,7 @@
                                                     <div class="input-group-text" id="addNewType-dayRate-guide">Guide 2% of value</div>
                                                 </div>
                                             </div>
-                                            <div class="input-group">
+                                            <div class="input-group{{ ASSET_INSTANCE.instances_hideWeekRates ? ' d-none' }}">
                                                 <div class="input-group-prepend">
                                                     <span class="input-group-text">
                                                       Weekly Rate - {{ moneySymbol() }}
@@ -2110,8 +2107,8 @@
                         inputOptions: [
                         {% for location in locations %}
                             {
-                                text: '{{ location.locations_name }}',
-                                value: '{{ location.locations_name }}'
+                                text: '{{ location.locations_name|escape("js") }}',
+                                value: '{{ location.locations_name|escape("js") }}'
                             },
                         {% endfor %}
                         ],
@@ -2210,7 +2207,7 @@
                             return input.text;
                         }
                         var $result = $(
-                            '<span><b>' + input.title + ' </b>' + input.text + '</span>'
+                            '<span><b>' + escapeHtml(input.title) + ' </b>' + escapeHtml(input.text) + '</span>'
                         );
                         return $result;
                     }

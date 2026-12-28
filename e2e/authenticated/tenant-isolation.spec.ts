@@ -112,7 +112,7 @@ const pageCases: PageCase[] = [
   { file: "index.php", url: () => `/`, shows: (t) => `${t.marker} Ltd` },
   // Business settings: the sidebar lists the business's projects, so every page shows its marker
   ...[
-    "instances/billing.php", "instances/calendar.php", "instances/calendarSettings.php", "instances/configuration/barcodes.php",
+    "instances/calendar.php", "instances/calendarSettings.php", "instances/configuration/barcodes.php",
     "instances/configuration/invoices.php", "instances/configuration/logo.php", "instances/join.php", "instances/navigation.php",
     "instances/new.php", "instances/public.php", "instances/stats.php", "instances/trustedDomains.php",
   ].map((file) => ({ file, url: () => `/${file}`, shows: (t: Tenant) => `${t.marker} Ltd` })),
@@ -159,6 +159,7 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/projects/newNote.php", params: (t) => ({ projects_id: t.projectId, projectsNotes_title: "Note by e2e" }) },
   { endpoint: "/api/projects/editNote.php", params: (t) => ({ projects_id: t.projectId, projectsNotes_id: t.noteId, projectsNotes_text: "Changed by e2e" }) },
   { endpoint: "/api/projects/newPayment.php", params: (t) => ({ formData: formData({ projects_id: t.projectId, payments_amount: "1.00", payments_type: 1, payments_date: "2024-02-01" }) }) },
+  { endpoint: "/api/projects/updatePayment.php", params: (t) => ({ formData: formData({ payments_id: t.paymentId, payments_comment: "Changed by e2e" }) }) },
   { endpoint: "/api/projects/deletePayment.php", params: (t) => ({ payments_id: t.paymentId }) },
   { endpoint: "/api/projects/newQuickComment.php", params: (t) => ({ projects_id: t.projectId, text: "Comment by e2e" }) },
   { endpoint: "/api/projects/assets/setComment.php", params: (t) => ({ assetsAssignments: [t.assignmentId], assetsAssignments_comment: "Changed by e2e" }) },
@@ -235,6 +236,8 @@ const writeCases: WriteCase[] = [
   { endpoint: "/api/instances/editInstance.php", params: () => ({ formData: formData({ instances_phone: "01234 567890" }) }) },
   { endpoint: "/api/instances/editCalendarSettings.php", params: () => ({ formData: formData({ defaultView: "timeGridWeek" }) }) },
   { endpoint: "/api/instances/editInstancePublicSite.php", params: () => ({ formData: formData({ enabled: "on" }) }) },
+  // Only takes the caller's business too: the control sends a different value, so it has something to change
+  { endpoint: "/api/instances/editDayRateMultipliers.php", params: (t, self) => ({ multipliers: JSON.stringify([{ from: 2, to: 2, multiplier: t === self ? "2" : "1.5" }]) }) },
   { endpoint: "/api/permissions/newInstancePosition.php", params: () => ({ name: "Role by e2e" }) },
   // Maintenance jobs read fields from the top level of the request too, as the app sends them
   { endpoint: "/api/maintenance/newJob.php", params: (t, self) => ({ formData: formData({ maintenanceJobs_title: "Job by e2e", maintenanceJobs_assets: String(self.assetId) }), instances_id: t.instanceId }) },

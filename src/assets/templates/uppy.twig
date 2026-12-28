@@ -17,8 +17,8 @@ x-amz-meta-typeid
 x-amz-meta-subtype
 x-amz-meta-size
 #}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/uppy/1.24.0/uppy.min.css" integrity="sha512-AlgodRCmxN1sI0uUiPYxh6NeOiw5/V4hvGLuZQjZrWF0I+ek5CXi9JiyJy74YjIaXGQjKvRIRc9uXOWqCkUF5w==" crossorigin="anonymous" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/uppy/1.24.0/uppy.min.js" integrity="sha512-zq6u0SjqBwEZJP4C6JwFW9ecWKNLFY1kv+fHk4E26eHTlDh2oQlXjusT5iCGKq4jPC7zVFmA5B7s+K+QNcnxBg==" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="{{ CONFIG.ROOTURL }}/static-assets/npm/uppy/1.24.0/dist/uppy.min.css" />
+    <script src="{{ CONFIG.ROOTURL }}/static-assets/npm/uppy/1.24.0/dist/uppy.min.js"></script>
     {% set thisElementID = ('uppy' ~ random()) %}
     <div id="{{ thisElementID }}"></div>
     <script>
@@ -95,6 +95,7 @@ x-amz-meta-size
         }).use(Uppy.XHRUpload, {
             // With the Local storage driver files are uploaded to AdamRMS itself, which stores and records them
             endpoint: '{{ CONFIG.ROOTURL }}/api/s3files/appUploader.php',
+            headers: { 'X-CSRF-Token': csrfToken },
             fieldName: 'file',
             formData: true,
             metaFields: ['filename', 'typeid', 'subtype', 'typename', 'public'],
@@ -108,7 +109,8 @@ x-amz-meta-size
                     method: 'POST',
                     headers: {
                         accept: 'application/json',
-                        'content-type': 'application/json'
+                        'content-type': 'application/json',
+                        'X-CSRF-Token': csrfToken
                     },
                     body: JSON.stringify({
                         filename: file.name,
@@ -186,7 +188,7 @@ x-amz-meta-size
 
         function {{ thisElementID }}Uploaded(result) {
             if (!result || !result.result) {
-                bootbox.alert("Sorry - Upload encountered a problem" + (result && result.error && result.error.message ? ": " + result.error.message : ""), function () {
+                bootbox.alert("Sorry - Upload encountered a problem" + (result && result.error && result.error.message ? ": " + escapeHtml(result.error.message) : ""), function () {
                     location.reload();
                 });
             } else {

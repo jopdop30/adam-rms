@@ -9,6 +9,7 @@
 					<tr>
 						<td style="width: 35%;">
 							Equipment SubTotal
+							{% if FINANCIALS.priceMaths.dayRateMultiplier is defined %}<br/><small class="text-muted">{% if FINANCIALS.priceMaths.weeks > 0 %}{{ FINANCIALS.priceMaths.weeks }} week{{ FINANCIALS.priceMaths.weeks != 1 ? 's' }} and {% endif %}{{ FINANCIALS.priceMaths.durationDays }} day{{ FINANCIALS.priceMaths.durationDays != 1 ? 's' }}, {{ FINANCIALS.priceMaths.weeks > 0 ? 'days ' }}charged as {{ FINANCIALS.priceMaths.dayRateMultiplier }} day rate{{ FINANCIALS.priceMaths.dayRateMultiplier != 1 ? 's' }}</small>{% endif %}
 						</td>
 						<td style="width: 15%;text-align: right;">
 							{{ FINANCIALS.prices.subTotal|money }}
@@ -184,6 +185,7 @@
 											<button data-toggle="modal" data-target="#filesModal{{ payment.payments_id }}" type="button" class="btn btn-outline-secondary btn-sm">{{ (payment.files|length > 0 ? payment.files|length ~ '&nbsp;' : '')|raw }}<i class="fas fa-paperclip" style="display:inline;"></i>
 											</button>
 										{% endif %}
+										{{ include('project/twigIncludes/paymentEditButtons.twig') }}
 										{% if "PROJECTS:PROJECT_PAYMENTS:DELETE"|instancePermissions %}
 											<button title="Delete" class="btn btn-sm btn-danger deletePaymentButton" data-paymentid="{{ payment.payments_id }}">
 												<i class="fa fa-trash"></i>
@@ -236,6 +238,7 @@
 											<button data-toggle="modal" data-target="#filesModal{{ payment.payments_id }}" type="button" class="btn btn-outline-secondary btn-sm">{{ (payment.files|length > 0 ? payment.files|length ~ '&nbsp;' : '')|raw }}<i class="fas fa-paperclip" style="display:inline;"></i>
 											</button>
 										{% endif %}
+										{{ include('project/twigIncludes/paymentEditButtons.twig') }}
 										{% if "PROJECTS:PROJECT_PAYMENTS:DELETE"|instancePermissions %}
 											<button title="Delete" class="btn btn-sm btn-danger deletePaymentButton" data-paymentid="{{ payment.payments_id }}">
 												<i class="fa fa-trash"></i>
@@ -279,6 +282,7 @@
 											<button data-toggle="modal" data-target="#filesModal{{ payment.payments_id }}" type="button" class="btn btn-outline-secondary btn-sm">{{ (payment.files|length > 0 ? payment.files|length ~ '&nbsp;' : '')|raw }}<i class="fas fa-paperclip" style="display:inline;"></i>
 											</button>
 										{% endif %}
+										{{ include('project/twigIncludes/paymentEditButtons.twig') }}
 										{% if "PROJECTS:PROJECT_PAYMENTS:DELETE"|instancePermissions %}
 											<button title="Delete" class="btn btn-sm btn-danger deletePaymentButton" data-paymentid="{{ payment.payments_id }}">
 												<i class="fa fa-trash"></i>
@@ -324,6 +328,7 @@
 											<button data-toggle="modal" data-target="#filesModal{{ payment.payments_id }}" type="button" class="btn btn-outline-secondary btn-sm">{{ (payment.files|length > 0 ? payment.files|length ~ '&nbsp;' : '')|raw }}<i class="fas fa-paperclip" style="display:inline;"></i>
 											</button>
 										{% endif %}
+										{{ include('project/twigIncludes/paymentEditButtons.twig') }}
 										{% if "PROJECTS:PROJECT_PAYMENTS:DELETE"|instancePermissions %}
 											<button title="Delete" class="btn btn-sm btn-danger deletePaymentButton" data-paymentid="{{ payment.payments_id }}">
 												<i class="fa fa-trash"></i>

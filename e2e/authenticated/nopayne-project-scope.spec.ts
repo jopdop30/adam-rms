@@ -78,6 +78,14 @@ const listsId = (r: Result, id: number) => new RegExp(`"projects_id":"?${id}(?!\
 const refused = (r: Result) => r.json?.result === false && r.json?.error?.code === "AUTH-ERROR";
 
 test.describe("listing projects", () => {
+  test("crew profiles keep the assigned child without its unassigned parent's name", async ({ asRestricted, asA, scope }) => {
+    const url = `/user.php?id=${scope.users.restricted.id}`;
+    const own = await asRestricted.page(url);
+    expect(mentions(own, "nopayne outerChild project")).toBe(true);
+    expect(mentions(own, "nopayne outer project")).toBe(false);
+    expect(mentions(await asA.page(url), "nopayne outer project")).toBe(true);
+  });
+
   test("api/projects/list.php lists only the user's projects", async ({ asRestricted, asA, tenants: { a }, scope }) => {
     for (const params of [{}, { subprojects: "true" }] as Params[]) {
       const response = await asRestricted.api("/api/projects/list.php", params);
@@ -143,9 +151,16 @@ test.describe("listing projects", () => {
   });
 
   test("an asset's bookings on other projects don't give their names", async ({ asRestricted, asA, tenants: { a } }) => {
+    // Twig escapes the calendar labels for JavaScript in v1.209. Decode the text, never execute it.
+    const calendar = async (session: Session) => {
+      const { body } = await session.page(`/asset.php?id=${a.assetTypeId}`);
+      return body.replace(/\\(?:x[\da-f]{2}|u[\da-f]{4})/gi, code => String.fromCharCode(parseInt(code.slice(2), 16)));
+    };
     const name = `${a.marker} project',`; // the end of the calendar entry's title
-    expect(mentions(await asRestricted.page(`/asset.php?id=${a.assetTypeId}`), name)).toBe(false);
-    expect(mentions(await asA.page(`/asset.php?id=${a.assetTypeId}`), name), "control").toBe(true);
+    const restricted = await calendar(asRestricted);
+    expect(restricted).not.toContain(name);
+    expect(restricted).toContain("another project',");
+    expect(await calendar(asA), "control").toContain(name);
   });
 
   test("the payments ledger and crew vacancies leave out other projects", async ({ asRestricted, asA, tenants: { a } }) => {
@@ -234,6 +249,7 @@ const writes: WriteCase[] = [
   { endpoint: "/api/projects/newNote.php", params: (a) => ({ projects_id: a.projectId, projectsNotes_title: "Note by e2e" }) },
   { endpoint: "/api/projects/editNote.php", params: (a) => ({ projects_id: a.projectId, projectsNotes_id: a.noteId, projectsNotes_text: "Changed by e2e" }) },
   { endpoint: "/api/projects/newPayment.php", params: (a) => ({ formData: formData({ projects_id: a.projectId, payments_amount: "1.00", payments_type: 1, payments_date: "2024-02-01" }) }) },
+  { endpoint: "/api/projects/updatePayment.php", params: (a) => ({ formData: formData({ payments_id: a.paymentId, payments_reference: "Edited by e2e" }) }) },
   { endpoint: "/api/projects/deletePayment.php", params: (a) => ({ payments_id: a.paymentId }) },
   { endpoint: "/api/projects/newQuickComment.php", params: (a) => ({ projects_id: a.projectId, text: "Comment by e2e" }) },
   { endpoint: "/api/projects/assets/assign.php", params: (a) => ({ projects_id: a.projectId, assets_id: a.spareAssetId }) },

@@ -1,20 +1,23 @@
 openapi: 3.0.0
 info:
   title: 'AdamRMS API'
-  description: 'AdamRMS is a free, open source advanced Rental Management System for Theatre, AV & Broadcast. This is the API listing for the v1 API, which is currently in Production and active development. You can find out more about AdamRMS at [https://adam-rms.com](https://adam-rms.com).'
-  termsOfService: 'https://adam-rms.com/legal'
+  description: 'AdamRMS is a free, open source advanced Rental Management System for Theatre, AV & Broadcast. This is the API listing for the v1 API, which is currently in Production and active development. You can find out more about AdamRMS at [https://open-source.adam-rms.com](https://open-source.adam-rms.com).'
+  termsOfService: 'https://open-source.adam-rms.com/legal'
   contact:
-    name: 'AdamRMS Support'
-    url: 'https://github.com/adam-rms'
-    email: support@adam-rms.com
+    name: 'AdamRMS on GitHub'
+    url: 'https://github.com/adam-rms/adam-rms'
   license:
     name: 'GNU Affero General Public License v3.0'
     url: 'https://github.com/adam-rms/adam-rms/blob/main/LICENSE'
   version: v1
 servers:
   -
-    url: 'https://dash.adam-rms.com/api/'
-    description: Production
+    url: 'https://{host}/api/'
+    description: 'Your AdamRMS installation'
+    variables:
+      host:
+        default: your-installation.example
+        description: 'The address of your AdamRMS installation (its root URL, without https://)'
 paths:
   /account/acceptTOS.php:
     get:
@@ -3110,6 +3113,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimpleResponse'
+  /instances/editDayRateMultipliers.php:
+    post:
+      tags:
+        - instances
+      summary: 'Edit Day Rate Multipliers'
+      description: "Set how many day rates to charge for a hire lasting a given number of days (e.g. 1.5 day rates for 2 days). Projects are repriced.\nRequires Instance Permission BUSINESS:BUSINESS_SETTINGS:EDIT\n"
+      operationId: editDayRateMultipliers
+      parameters:
+        -
+          name: multipliers
+          in: query
+          description: 'JSON list of {from: days, to: days, multiplier: day rates to charge}. An empty list removes them all.'
+          required: 'true'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
   /instances/editInstance.php:
     post:
       tags:
@@ -3158,6 +3185,9 @@ paths:
               instances_cableColours:
                 description: undefined
                 type: json
+              instances_assetTagPattern:
+                description: 'The pattern for auto-generated asset tags, with one counter whose number is its minimum digits (1 to 18), such as E-{7}. Empty for the default, A-{4}'
+                type: string
               instances_publicConfig:
                 description: undefined
                 type: json
@@ -3221,7 +3251,7 @@ paths:
       tags:
         - instances
       summary: 'Edit Instance Server Config'
-      description: 'Edit an instance as a server administrator. This is typically used for the instance plan, but you can pass any valid parameter from the database of the instance.'
+      description: 'Edit an instance as a server administrator. Sets the name, the server notes, whether the instance is suspended (and why), its storage limit, whether it can store files, and its limits on users, assets and projects.'
       operationId: editInstanceServerAdmin
       parameters:
         -
@@ -3234,9 +3264,33 @@ paths:
               instances_id:
                 description: 'The ID of the instance'
                 type: integer
-              instances_planName:
-                description: 'The instance plan name'
+              instances_name:
+                description: 'The instance name'
                 type: string
+              instances_serverNotes:
+                description: 'Notes only server administrators can see'
+                type: string
+              instances_suspended:
+                description: '1 to suspend the instance, 0 to enable it'
+                type: integer
+              instances_suspendedReason:
+                description: "The reason shown to the instance's users whilst it is suspended"
+                type: string
+              instances_storageLimit:
+                description: 'The storage limit in bytes, 0 is unlimited'
+                type: integer
+              instances_storageEnabled:
+                description: '1 if the instance can store files, 0 if not'
+                type: integer
+              instances_userLimit:
+                description: 'The most users the instance can have, 0 is unlimited'
+                type: integer
+              instances_assetLimit:
+                description: 'The most assets the instance can have, 0 is unlimited'
+                type: integer
+              instances_projectLimit:
+                description: 'The most projects the instance can have, 0 is unlimited'
+                type: integer
             type: object
       responses:
         '200':
@@ -5345,6 +5399,13 @@ paths:
           required: 'false'
           schema:
             type: number
+        -
+          name: assets_ids
+          in: query
+          description: 'Comma-separated Asset IDs: only these assets, of the ones the other parameters select, are assigned'
+          required: 'false'
+          schema:
+            type: string
       responses:
         '200':
           description: Success
@@ -6175,7 +6236,7 @@ paths:
       tags:
         - recruitment
       summary: 'Accept Vacant Role Application'
-      description: "Accept a vacant role application  \nRequires Instance Permission PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES\n"
+      description: "Accept a vacant role application  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT:CREW_RECRUITMENT\n"
       operationId: acceptVacantRoleApplication
       parameters:
         -
@@ -6314,7 +6375,7 @@ paths:
       tags:
         - recruitment
       summary: 'Reject Vacant Role Application'
-      description: "Reject a vacant role application  \nRequires Instance Permission PROJECTS:PROJECT_CREW:VIEW:VIEW_AND_APPLY_FOR_CREW_ROLES\n"
+      description: "Reject a vacant role application  \nRequires Instance Permission PROJECTS:PROJECT_CREW:EDIT:CREW_RECRUITMENT\n"
       operationId: rejectVacantRoleApplication
       parameters:
         -
@@ -6856,6 +6917,57 @@ paths:
                 type: object
         '404':
           description: 'Permission Error'
+  /projects/updatePayment.php:
+    post:
+      tags:
+        - projects
+      summary: 'Update Payment'
+      description: "Edit a project payment. Fields that are left out keep their current value; its type and project can't be changed  \nRequires Instance Permission PROJECTS:PROJECT_PAYMENTS:EDIT\n"
+      operationId: updatePayment
+      parameters:
+        -
+          name: formData
+          in: query
+          description: 'Form Data'
+          required: 'true'
+          schema:
+            properties:
+              payments_id:
+                description: 'Payment ID'
+                type: number
+              payments_date:
+                description: 'Payment Date'
+                type: string
+              payments_reference:
+                description: 'Payment Reference'
+                type: string
+              payments_method:
+                description: 'Payment Method'
+                type: string
+              payments_quantity:
+                description: 'Payment Quantity'
+                type: number
+              payments_supplier:
+                description: 'Payment Supplier'
+                type: string
+              payments_comment:
+                description: 'Payment Notes'
+                type: string
+              payments_amount:
+                description: 'Payment Amount'
+                type: string
+            type: object
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                properties:
+                  result: { description: 'Whether the request was successful', type: boolean }
+                type: object
+        '404':
+          description: 'Permission Error'
   /s3files/appUploader.php:
     post:
       tags:
@@ -7343,4 +7455,4 @@ tags:
     description: 'Internal Icon Library'
 externalDocs:
   description: 'AdamRMS Documentation'
-  url: 'https://adam-rms.com'
+  url: 'https://open-source.adam-rms.com'
